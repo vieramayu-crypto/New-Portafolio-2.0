@@ -99,11 +99,11 @@
       "direction",
       "production"
     ],
-    "introStatement": "Mayu Travel is a visual production studio for luxury hospitality. We work as a pair and build every project out of the property itself: its architecture, its rhythm, its service and the way it wants to be remembered.",
+    "introStatement": "There are two of us, Mayurlin and Yerfran, and we work on everything together. We do hotels because of that moment when someone walks in and senses something before anyone has explained a thing. That is what we try to put inside a photograph.",
     "legacyQuote": "We decide what gets shot and what doesn't. You don't tell a hotel's story by showing everything, but by choosing what makes someone want to be there.",
     "overview": {
-      "heading": "Your creative partner in hospitality.",
-      "paragraph": "We are Mayurlin Viera and Yerfran. We work with your team to define what to show of your hotel and how to tell its story through photography and film. We plan and carry out the production in a visual style that holds true to your brand.",
+      "heading": "Two people, one hotel at a time.",
+      "paragraph": "Before the camera comes out we talk to your team, because nobody knows a place like the people who open it every morning. That is where the story and its order come from. From there, it is our job.",
       "boxes": [
         {
           "label": "Focus",
@@ -127,18 +127,18 @@
     "mayurlin": {
       "name": "Mayurlin Viera",
       "role": "Photography and creative direction",
-      "bio": "Mayurlin defines the visual concept from the hotel's own identity and directs the photography, appearing on camera when the agreed scenes call for it."
+      "bio": "Mayurlin decides how the hotel is going to look and directs the photography. She also steps in front of the camera when a scene calls for it, which turns out to be more often than she expected."
     },
     "yerfran": {
       "name": "Yerfran",
       "role": "Film production",
-      "bio": "Yerfran plans and carries out the film production, from the technical decisions on the shoot to the edit and the final versions for the agreed channels."
+      "bio": "Yerfran runs the film side, from the shoot through the edit and whatever versions each channel needs. He is the one who says no when a pretty idea does not hold up."
     },
     "together": {
-      "heading": "You work directly with us.",
-      "description": "We coordinate the sessions, the spaces and the timings with your team, so guests and staff are disturbed as little as possible."
+      "heading": "You will barely notice we are there.",
+      "description": "We shoot at the hours that get in nobody's way, and where you tell us. A guest paying for peace and quiet should not have to walk around a tripod."
     },
-    "closingStatement": "We both direct the production. Appearances on camera and any extra support are agreed project by project."
+    "closingStatement": "The hotels we get along with best are the ones that look after the place they are in. When someone thinks about where everything goes, the camera notices."
   },
   "contact": {
     "headingLines": [
