@@ -33,6 +33,24 @@ export const About: React.FC<AboutProps> = ({ onOpenAvailability }) => {
           <span className="block">{t('aboutTituloLinea2')}</span>
           <FlipWords words={content.about.flipWords} />
         </motion.h1>
+
+        {/* LA FRASE DE ENTRADA. Vivía en el contenido desde siempre y no la
+            pintaba nadie: estaba escrita, guardada y sin leer. Va aquí porque
+            esta pantalla era el titular gigante y nada más, y el titular dice
+            el oficio pero no quiénes son. Pequeña a propósito: compite con un
+            16vw, así que si crece, gana ella y se pierde la entrada.
+
+            NO ES EL CASO DEL SUBTÍTULO DEL HERO DE INICIO, que se quitó por
+            repetir lo que decía la sección siguiente. Esta frase no está en
+            ningún otro sitio de la web. */}
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.9, delay: 0.5, ease: 'easeOut' }}
+          className="mx-auto mt-10 max-w-[46ch] text-balance text-[15px] leading-relaxed text-[#5a5854] md:mt-14 md:max-w-[58ch] md:text-base"
+        >
+          {content.about.introStatement}
+        </motion.p>
       </section>
 
       {/* Franja de apertura: tesis de trabajo concreta + 4 datos rápidos,
