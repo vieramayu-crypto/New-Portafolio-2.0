@@ -104,20 +104,21 @@ interface BrandsMarqueeProps {
   soloCinta?: boolean;
 }
 
-/* Píxeles por segundo. Antes la duración era fija (77,6 s por vuelta), así
- *  que la cinta de 15 marcas corría más despacio que la de 20 sin que nadie
- *  lo decidiera. En píxeles por segundo las dos van igual. */
-const VELOCIDAD = 40;
+/* Segundos que tarda una copia entera en pasar. Es el valor que la cinta
+ *  llevaba desde el principio, cuando el movimiento era una animación de CSS,
+ *  y Mayurlin pidió volver a esa velocidad. Al ser un tiempo por copia, y no
+ *  píxeles por segundo, cada cinta conserva el ritmo que tenía: la de abajo
+ *  es más larga y por eso pasa más deprisa. */
+const SEGUNDOS_POR_COPIA = 77.6;
 
-/* Cuántas veces se repite la lista. Hacen falta DOS como mínimo: con el
- *  desplazamiento siempre dentro de una copia, la segunda es la que rellena
- *  lo que entra por la derecha. La tercera es margen por si una cinta corta
- *  cabe entera en una pantalla ancha, que es cuando dos se quedan sin
- *  material y aparece el hueco. */
+/* Cuántas veces se repite la lista. Dos bastan para que nunca falte material
+ *  por la derecha; la tercera es margen por si una cinta corta cabe entera en
+ *  una pantalla ancha. */
 const COPIAS = 3;
 
 export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }) => {
   const ventana = useRef<HTMLDivElement>(null);
+  const pista = useRef<HTMLDivElement>(null);
   const unaCopia = useRef<HTMLDivElement>(null);
   const [arrastrando, setArrastrando] = useState(false);
   const { milestones } = useSiteContent();
@@ -128,39 +129,29 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
         ? BRANDS.filter((b) => !b.destacada)
         : BRANDS;
 
-  /* LA CINTA SE MUEVE CON EL SCROLL DEL NAVEGADOR, NO CON `transform`.
+  /* POR QUÉ ESTO NO USA EL SCROLL DEL NAVEGADOR, habiéndolo probado.
    *
-   *  Antes la movía un `transform` y el dedo no podía con ella: Mayurlin
-   *  decía que al intentar desplazarla "se queda colgada". Tenía razón, y el
-   *  fallo fue de verificación: la prueba automática arrastraba con el ratón,
-   *  que no pasa por donde pasa un dedo. Un `touch-action` mal elegido le
-   *  daba el gesto al navegador y los eventos no llegaban nunca.
+   *  Con `overflow-x` el dedo funcionaba, pero en un móvil de verdad salieron
+   *  dos fallos que aquí no se reproducen, y los dos son del scroll nativo:
    *
-   *  Así que ahora el que desplaza es el navegador, con su scroll de toda la
-   *  vida. Eso trae gratis y bien hecho lo que costaba pelear: el dedo con su
-   *  inercia, el trackpad, la rueda, el teclado. Lo único que se escribe a
-   *  mano es `scrollLeft`, y lo escriben las dos cosas que lo mueven, el
-   *  tiempo y la persona, así que no pueden pelearse entre ellas.
+   *  1. Un scroll tiene TOPE. Al llegar al extremo, el móvil hace su rebote
+   *     elástico y enseña el fondo. Eso era el trozo en blanco que Mayurlin
+   *     veía "al llegar al final", antes de que la cinta volviera a empezar.
+   *  2. El avance automático son fracciones de píxel por fotograma, y
+   *     `scrollLeft` las redondea. En escritorio avanza; en su móvil se
+   *     quedaba en cero y la cinta parecía parada.
    *
-   *  El bucle sale de ahí: cuando el scroll se pasa del ancho de una copia se
-   *  le resta ese ancho. Como las copias son idénticas, el salto no se ve y
-   *  no hay extremo al que llegar, ni arrastrando. */
+   *  Un `transform` no tiene ni tope ni redondeo, así que no hay extremo al
+   *  que llegar ni rebote que enseñe fondo, y el avance es continuo por
+   *  pequeño que sea. Lo que cuesta es el arrastre, que hay que escribir. */
+  const x = useRef(0);
   const anchoCopia = useRef(0);
-  const sueltoDesde = useRef(0);
+  const dedo = useRef({ activo: false, ultimo: 0, id: -1 });
+  const sueltoEn = useRef(0);
 
   useEffect(() => {
-    const caja = ventana.current;
-    if (!caja) return;
-
     const medir = () => {
-      const w = unaCopia.current?.getBoundingClientRect().width ?? 0;
-      const antes = anchoCopia.current;
-      anchoCopia.current = w;
-      /* Al entrar, y cada vez que cambia la medida, empezar en la segunda
-         copia dentro de las tres: así hay una copia entera por delante y otra
-         por detrás, y se puede tirar en cualquiera de los dos sentidos desde
-         el primer momento. */
-      if (w > 0 && antes === 0) caja.scrollLeft = w;
+      anchoCopia.current = unaCopia.current?.getBoundingClientRect().width ?? 0;
     };
     medir();
 
@@ -178,26 +169,6 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
       !!window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    /* Mientras la persona manda, la cinta no se mueve sola. Y no retoma justo
-       al soltar, porque el dedo deja inercia y sumarle el avance automático se
-       nota como un tirón. */
-    const PAUSA = 1200;
-    const tocando = () => {
-      sueltoDesde.current = performance.now() + 1e9;
-    };
-    const soltado = () => {
-      sueltoDesde.current = performance.now();
-    };
-    caja.addEventListener('pointerdown', tocando);
-    caja.addEventListener('touchstart', tocando, { passive: true });
-    caja.addEventListener('pointerup', soltado);
-    caja.addEventListener('pointercancel', soltado);
-    caja.addEventListener('touchend', soltado, { passive: true });
-    caja.addEventListener('touchcancel', soltado, { passive: true });
-    /* La rueda y el trackpad no pulsan nada, así que se detectan por su
-       propio evento. */
-    caja.addEventListener('wheel', soltado, { passive: true });
-
     let marco = 0;
     let anterior = 0;
     const paso = (ahora: number) => {
@@ -207,61 +178,68 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
       anterior = ahora;
       const w = anchoCopia.current;
       if (w > 0) {
-        const libre = ahora - sueltoDesde.current > PAUSA;
-        if (libre && !quieto) caja.scrollLeft += VELOCIDAD * dt;
-        /* El bucle. Se aplica SIEMPRE, también mientras la persona arrastra,
-           que es lo que hace que tirando tampoco haya final. */
-        if (caja.scrollLeft >= 2 * w) caja.scrollLeft -= w;
-        else if (caja.scrollLeft < w) caja.scrollLeft += w;
+        /* Mientras el dedo manda, la cinta no se mueve sola. Al soltar retoma
+           en seguida: la espera es corta porque aquí no hay inercia del
+           navegador a la que sumarse. */
+        const libre = !dedo.current.activo && ahora - sueltoEn.current > 250;
+        if (libre && !quieto) x.current += (w / SEGUNDOS_POR_COPIA) * dt;
+        x.current = ((x.current % w) + w) % w;
+        if (pista.current) pista.current.style.transform = `translate3d(${-x.current}px,0,0)`;
       }
       marco = requestAnimationFrame(paso);
     };
     marco = requestAnimationFrame(paso);
-
     return () => {
       cancelAnimationFrame(marco);
       ro?.disconnect();
-      caja.removeEventListener('pointerdown', tocando);
-      caja.removeEventListener('touchstart', tocando);
-      caja.removeEventListener('pointerup', soltado);
-      caja.removeEventListener('pointercancel', soltado);
-      caja.removeEventListener('touchend', soltado);
-      caja.removeEventListener('touchcancel', soltado);
-      caja.removeEventListener('wheel', soltado);
     };
   }, [brands.length]);
 
-  /* ARRASTRAR CON EL RATÓN, que es lo único que el scroll nativo no da: con
-   *  el dedo se arrastra solo, pero en escritorio un `overflow-x` solo
-   *  responde a la rueda o al trackpad, y tirar de la cinta con el ratón es
-   *  lo que la gente intenta. Para el dedo esto no se usa, porque duplicaría
-   *  el movimiento que el navegador ya está haciendo. */
-  const raton = useRef({ activo: false, ultimo: 0 });
+  /* EL ARRASTRE, que es lo que falló la vez anterior con `transform`.
+   *
+   *  Dos cosas lo mataban y las dos están resueltas aquí:
+   *
+   *  - `onPointerLeave` cancelaba el arrastre: al capturar el puntero el
+   *    navegador dispara un "leave" en el acto, así que se soltaba en el
+   *    mismo instante de agarrar. No hay manejador de leave en ningún sitio.
+   *  - Los movimientos se escuchaban en el propio elemento. Ahora se escuchan
+   *    en `window` mientras dura el arrastre, que es lo que aguanta que el
+   *    dedo o el ratón se salgan de una cinta que mide 36px de alto.
+   *
+   *  `touch-action: pan-y` deja el gesto vertical al navegador, para que la
+   *  página siga bajando con el dedo encima de la cinta, y nos entrega el
+   *  horizontal. No se llama a preventDefault en ninguna parte. */
+  useEffect(() => {
+    const caja = ventana.current;
+    if (!caja) return;
 
-  const alPulsar = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'touch') return;
-    raton.current = { activo: true, ultimo: e.clientX };
-    setArrastrando(true);
-    ventana.current?.setPointerCapture(e.pointerId);
-  };
+    const mover = (e: PointerEvent) => {
+      if (!dedo.current.activo || e.pointerId !== dedo.current.id) return;
+      x.current -= e.clientX - dedo.current.ultimo;
+      dedo.current.ultimo = e.clientX;
+    };
+    const soltar = (e: PointerEvent) => {
+      if (!dedo.current.activo || e.pointerId !== dedo.current.id) return;
+      dedo.current.activo = false;
+      sueltoEn.current = performance.now();
+      setArrastrando(false);
+    };
+    const pulsar = (e: PointerEvent) => {
+      dedo.current = { activo: true, ultimo: e.clientX, id: e.pointerId };
+      setArrastrando(true);
+    };
 
-  const alMover = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!raton.current.activo || !ventana.current) return;
-    ventana.current.scrollLeft -= e.clientX - raton.current.ultimo;
-    raton.current.ultimo = e.clientX;
-  };
-
-  const alSoltar = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!raton.current.activo) return;
-    raton.current.activo = false;
-    setArrastrando(false);
-    sueltoDesde.current = performance.now();
-    try {
-      ventana.current?.releasePointerCapture(e.pointerId);
-    } catch {
-      /* el puntero ya se habia liberado */
-    }
-  };
+    caja.addEventListener('pointerdown', pulsar);
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
+    return () => {
+      caja.removeEventListener('pointerdown', pulsar);
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      window.removeEventListener('pointercancel', soltar);
+    };
+  }, []);
 
   return (
     <div
@@ -306,26 +284,16 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
 
       <div
         ref={ventana}
-        onPointerDown={alPulsar}
-        onPointerMove={alMover}
-        onPointerUp={alSoltar}
-        onPointerCancel={alSoltar}
-        /* SIN `onPointerLeave`, y es importante: al capturar el puntero el
-           navegador dispara un `leave` en el acto, y con un `alSoltar` ahí
-           el arrastre con ratón se cancelaba en el mismo instante de
-           empezar. Capturado el puntero no hace falta, porque el elemento
-           sigue recibiendo el movimiento y el `up` aunque el ratón se salga
-           de la cinta o de la ventana. */
-        className={`no-scrollbar select-none overflow-x-auto ${arrastrando ? 'cursor-grabbing' : 'cursor-grab'} ${
+        className={`no-scrollbar select-none overflow-hidden ${arrastrando ? 'cursor-grabbing' : 'cursor-grab'} ${
           soloCinta ? '[&_span]:!text-[13px] md:[&_span]:!text-[15px]' : ''
         }`}
-        /* `pan-x pan-y`: el dedo puede llevarse la cinta de lado Y seguir
-           desplazando la página hacia abajo. Aquí no se pone `touch-action`
-           a `none` ni se llama a preventDefault en ningún sitio, que es
-           justo lo que antes dejaba la cinta muerta al tocarla. */
-        style={{ touchAction: 'pan-x pan-y', WebkitOverflowScrolling: 'touch' }}
+        /* `pan-y`: el navegador se queda el gesto vertical, para que la
+           página siga bajando con el dedo encima de la cinta, y nos deja el
+           horizontal. Sin scroll nativo no hay tope ni rebote elástico, que
+           es lo que enseñaba el trozo en blanco al final. */
+        style={{ touchAction: 'pan-y' }}
       >
-        <div className="flex w-max whitespace-nowrap">
+        <div ref={pista} className="flex w-max whitespace-nowrap will-change-transform">
           {Array.from({ length: COPIAS }, (_, copia) => (
             <div
               key={copia}
