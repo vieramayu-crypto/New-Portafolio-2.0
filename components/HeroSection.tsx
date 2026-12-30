@@ -254,15 +254,28 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ introDone, onOpenAvail
                 {/* Se dibuja sola de izquierda a derecha, despacio, y se
                     queda. Mismo tiempo y misma curva que la de la banda de
                     escritorio, para que sea el mismo gesto y no dos
-                    parecidos. La sombra bajo la línea hace el mismo trabajo
-                    que la del texto. */}
+                    parecidos.
+
+                    EL ANCHO NO ES 100% Y NO ES UN DESCUIDO. Con `w-full` la
+                    línea se iba a la derecha: el `tracking` de 0,2em mete
+                    2,4 px DESPUÉS de la última letra, y la caja los cuenta.
+                    Medido en píxeles a 4x, sobresalía 3,00 px por la derecha
+                    contra 0,75 por la izquierda, y Mayurlin lo vio. Restando
+                    el propio tracking queda en 0,60 contra 0,75, que ya es
+                    simétrico. El mismo arreglo lleva la línea de la banda de
+                    escritorio, con su 0,18em.
+
+                    AL 45% Y NO AL 90%: "que sea más ligera, un toque ligero,
+                    no una línea borde y bruta". Es la mitad exacta de lo que
+                    había. La de la banda de escritorio se queda como estaba,
+                    que vive sobre el cristal y no sobre la foto. */}
                 <motion.span
                   aria-hidden
                   initial={{ scaleX: 0 }}
                   animate={{ scaleX: 1 }}
                   transition={{ duration: 1.5, delay: 1.2, ease: [0.22, 1, 0.36, 1] }}
                   style={{ transformOrigin: 'left' }}
-                  className="absolute bottom-[8px] left-0 block h-[1.5px] w-full bg-white/90"
+                  className="absolute bottom-[8px] left-0 block h-[1.5px] w-[calc(100%-0.2em)] bg-white/45"
                 />
               </button>
             </motion.div>
@@ -366,7 +379,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ introDone, onOpenAvail
                 animate={{ scaleX: 1 }}
                 transition={{ duration: 1.5, delay: 1.2, ease: [0.22, 1, 0.36, 1] }}
                 style={{ transformOrigin: 'left' }}
-                className="absolute -bottom-[3px] left-0 block h-px w-full bg-[#1a1918]/65 md:bg-white/75"
+                className="absolute -bottom-[3px] left-0 block h-px w-[calc(100%-0.18em)] bg-[#1a1918]/65 md:bg-white/75"
               />
             </button>
             {/* Ruta secundaria: nunca compite en peso con el CTA comercial,
