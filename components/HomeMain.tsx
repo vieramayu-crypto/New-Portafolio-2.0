@@ -202,6 +202,12 @@ export const HomeMain: React.FC<HomeMainProps> = ({
       {/* Hero Section */}
       <HeroSection introDone={introDone} onOpenAvailability={onOpenAvailability} />
 
+      {/* LA TIRA DE MARCAS, ARRIBA Y PEQUEÑA. Pedido de Mayurlin: justo
+          debajo del hero, para apoyar la cifra de 35+ propiedades, que sola
+          es solo un número. Van las que esta web puede demostrar; el resto
+          sigue abajo, sin repetir ninguna. */}
+      <BrandsMarquee grupo="destacadas" soloCinta />
+
       <WhatWeCreate />
 
       {/* Las piezas verticales, arriba y no al final. Abajo quedaban al 80%
@@ -348,7 +354,7 @@ export const HomeMain: React.FC<HomeMainProps> = ({
         </div>
       </section>
 
-      <BrandsMarquee limit={10} />
+      <BrandsMarquee grupo="resto" />
 
       {/* El argumento cierra la página: por qué nosotros y cómo se trabaja,
           pegados al último botón, que es donde alguien decide. */}
