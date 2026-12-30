@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useIdioma } from '../src/lib/idioma';
+import React, { useEffect, useRef, useState } from 'react';
+import { segun, useIdioma } from '../src/lib/idioma';
 import { crearT } from '../src/lib/textos';
 import { useGeneracionDeVideo } from '../src/lib/regreso';
 
@@ -73,6 +73,52 @@ import { useGeneracionDeVideo } from '../src/lib/regreso';
  *  pone a 0 aquí y se acabó. */
 const RECORTE_POR_DEFECTO = 5;
 
+/* EL SONIDO SE PIDE POR MENSAJE, NO TOCANDO EL MARCO NI LA DIRECCIÓN.
+ *
+ *  Leer arriba el historial de este archivo antes de añadir nada: cada capa
+ *  que se le puso al iframe lo dejó peor. Esto NO es una capa más. El marco,
+ *  sus atributos y su dirección se quedan exactamente igual; lo único que se
+ *  añade es un botón que es HERMANO del iframe y un `postMessage`.
+ *
+ *  El reproductor de Livid habla player.js, que es el estándar abierto de
+ *  Embedly: se le manda un JSON con `context: 'player.js'` y un método, y él
+ *  responde. Así se puede silenciar y volver a dar sonido SIN recargar el
+ *  marco, que es lo que pasaría si se cambiara un parámetro de la dirección.
+ *  No hace falta ninguna librería: el protocolo es este JSON y nada más.
+ *
+ *  LO QUE NO SE PUEDE SABER DESDE AQUÍ: si de verdad está sonando. El vídeo
+ *  vive en otro dominio. El botón refleja lo último que se ha PEDIDO, no lo
+ *  que ocurre dentro. Es lo honesto que se puede hacer.
+ *
+ *  Sin verificar contra el servicio real: desde este entorno el dominio del
+ *  reproductor está bloqueado. Si el botón no responde en un navegador de
+ *  verdad, el primer sitio donde mirar es el plan contratado en Livid, no
+ *  este archivo. */
+function pedirAlReproductor(marco: HTMLIFrameElement | null, metodo: string, valor?: unknown) {
+  const v = marco?.contentWindow;
+  if (!v) return;
+  try {
+    v.postMessage(
+      JSON.stringify({
+        context: 'player.js',
+        version: '0.0.11',
+        method: metodo,
+        ...(valor === undefined ? {} : { value: valor }),
+      }),
+      '*',
+    );
+  } catch {
+    /* Un marco que aún no ha cargado no acepta mensajes. No es un error:
+       el botón solo aparece cuando hay marco, y si falla no pasa nada. */
+  }
+}
+
+/** Cuando uno empieza a sonar, los demás se callan. Pedido de Mayurlin:
+ *  "si reproduzco en una, que se pause en otra, es natural". Un evento de
+ *  ventana en vez de un contexto de React porque los vídeos que lo llevan
+ *  están en páginas distintas y no cuelgan de un padre común. */
+const EVENTO_SUENA = 'mt-video-suena';
+
 interface VideoNubeProps {
   /** La dirección de incrustar tal cual la da el servicio. */
   src: string;
@@ -95,6 +141,13 @@ interface VideoNubeProps {
    *  No toca nada de lo que da el proveedor: es un escucha del elemento, no
    *  un parámetro de la dirección ni un atributo suyo. */
   alCargar?: () => void;
+  /** Pinta el botón de sonido. APAGADO POR DEFECTO y así debe quedarse en
+   *  casi todos: Mayurlin lo quiere sólo en la galería grande de vídeos
+   *  horizontales de Inicio y en el vídeo de dentro de cada hotel. En los
+   *  mosaicos que se van cruzando al bajar, no; en los verticales, tampoco.
+   *  Un vídeo que puede sonar mientras alguien baja la página es una razón
+   *  para cerrar la pestaña. */
+  conSonido?: boolean;
 }
 
 export const VideoNube: React.FC<VideoNubeProps> = ({
@@ -103,8 +156,10 @@ export const VideoNube: React.FC<VideoNubeProps> = ({
   className,
   recorte = RECORTE_POR_DEFECTO,
   alCargar,
+  conSonido = false,
 }) => {
-  const t = crearT(useIdioma().idioma);
+  const { idioma } = useIdioma();
+  const t = crearT(idioma);
 
   /* AL VOLVER DE OTRA APLICACIÓN, EL MARCO SE REHACE.
    *
@@ -137,6 +192,40 @@ export const VideoNube: React.FC<VideoNubeProps> = ({
    *
    *  Con la proporción correcta el iframe conserva la forma de la caja, el
    *  vídeo lo llena entero y no hay barras que tapar. */
+  /* Estado del sonido. Arranca en silencio siempre: el vídeo viene mudo de
+   *  fábrica desde el panel de Livid, y cada vez que el marco se rehace
+   *  (volver de otra aplicación en el móvil) vuelve a estarlo. */
+  const marco = useRef<HTMLIFrameElement>(null);
+  const yo = useRef(`v${Math.random().toString(36).slice(2, 9)}`);
+  const [suena, setSuena] = useState(false);
+
+  useEffect(() => setSuena(false), [generacion]);
+
+  useEffect(() => {
+    if (!conSonido) return;
+    const alSonarOtro = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === yo.current) return;
+      pedirAlReproductor(marco.current, 'mute');
+      setSuena(false);
+    };
+    window.addEventListener(EVENTO_SUENA, alSonarOtro);
+    return () => window.removeEventListener(EVENTO_SUENA, alSonarOtro);
+  }, [conSonido]);
+
+  const alternarSonido = () => {
+    const siguiente = !suena;
+    if (siguiente) {
+      /* El volumen se pone antes de quitar el silencio: algunos
+         reproductores guardan un 0 de la carga y desmutear solo no basta. */
+      pedirAlReproductor(marco.current, 'setVolume', 100);
+      pedirAlReproductor(marco.current, 'unmute');
+      window.dispatchEvent(new CustomEvent(EVENTO_SUENA, { detail: yo.current }));
+    } else {
+      pedirAlReproductor(marco.current, 'mute');
+    }
+    setSuena(siguiente);
+  };
+
   const r = Math.max(0, recorte);
   const alturaPorAncho = parseFloat(proporcion) / 100;
   const anchoPorAltura = alturaPorAncho > 0 ? 1 / alturaPorAncho : 16 / 9;
@@ -154,6 +243,7 @@ export const VideoNube: React.FC<VideoNubeProps> = ({
     >
       <iframe
         key={generacion}
+        ref={marco}
         style={{
           position: 'absolute',
           top: -r,
@@ -169,6 +259,52 @@ export const VideoNube: React.FC<VideoNubeProps> = ({
         onLoad={alCargar}
         title={t('videoTitulo')}
       />
+
+      {/* FUERA DEL MARCO, SIEMPRE. Es hermano del iframe, no un hijo ni una
+          capa encima de toda la caja: así no intercepta el arrastre del
+          carrusel ni los toques del vídeo, sólo sus propios 40 px.
+
+          Visible desde que carga, sin pasar el ratón por encima: Mayurlin lo
+          pidió así, "que quede el botón visible de activar audio y
+          desactivar, porque le da más vida al vídeo". Sin borde, que es
+          norma suya para todo lo que toca vídeo. */}
+      {conSonido && (
+        <button
+          type="button"
+          onClick={alternarSonido}
+          aria-label={
+            suena
+              ? segun(idioma, 'Silenciar el vídeo', 'Mute the video')
+              : segun(idioma, 'Activar el sonido', 'Turn the sound on')
+          }
+          aria-pressed={suena}
+          className="absolute bottom-3 right-3 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-[#1a1918]/55 text-white backdrop-blur-[2px] transition-colors hover:bg-[#1a1918]/80 md:bottom-5 md:right-5 md:h-11 md:w-11"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden
+            className="h-[18px] w-[18px] md:h-5 md:w-5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="M11 5 6 9H3v6h3l5 4z" />
+            {suena ? (
+              <>
+                <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+              </>
+            ) : (
+              <>
+                <path d="M16 9.5l4.5 5" />
+                <path d="M20.5 9.5l-4.5 5" />
+              </>
+            )}
+          </svg>
+        </button>
+      )}
     </div>
   );
 };

@@ -85,6 +85,11 @@ interface GaleriaPiezasProps {
    *  que bajar hasta ellas". Quien aterriza con ese nombre en la dirección
    *  cae aquí directamente; lo coloca el efecto de llegada de `App.tsx`. */
   ancla?: string;
+  /** Pinta el botón de sonido en las piezas HORIZONTALES de esta galería.
+   *  Lo activa `VideoShowcase` para la galería grande de Inicio y nadie
+   *  más. Los verticales nunca lo llevan, aunque esta galería los admita:
+   *  petición expresa de Mayurlin. */
+  conSonido?: boolean;
 }
 
 export const GaleriaPiezas: React.FC<GaleriaPiezasProps> = ({
@@ -92,6 +97,7 @@ export const GaleriaPiezas: React.FC<GaleriaPiezasProps> = ({
   titulo,
   subtitulo,
   alterno,
+  conSonido,
   ancla,
 }) => {
   const { idioma } = useIdioma();
@@ -301,6 +307,7 @@ export const GaleriaPiezas: React.FC<GaleriaPiezasProps> = ({
                       proporcion={p.formato === 'v' ? '177.778%' : '56.25%'}
                       className="h-full"
                       alCargar={p.id === entrante?.id ? pasar : undefined}
+                      conSonido={conSonido && p.formato !== 'v'}
                     />
                   </div>
                 </motion.div>

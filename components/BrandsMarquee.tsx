@@ -29,7 +29,7 @@ const BRANDS: { name: string; sub?: string; subEn?: string; className: string; d
   { destacada: true, name: 'Vestige Collection', className: ELEGANT },
   { destacada: true, name: 'GPRO Valparaíso Palace & Spa', className: ELEGANT },
   { destacada: true, name: 'Honeymoon Petra Villas', sub: 'SANTORINI', className: SANS_MEDIUM_UPPER },
-  { name: 'Terra Dominicata', className: 'font-serif italic text-2xl md:text-3xl' },
+  { destacada: true, name: 'Terra Dominicata', className: 'font-serif italic text-2xl md:text-3xl' },
   { destacada: true, name: 'Deltapark Vitalresort', className: ELEGANT },
   { destacada: true, name: 'District Hive', className: SANS_BOLD_UPPER },
   { name: 'Villa Venecia', className: ELEGANT },
@@ -54,7 +54,7 @@ const BRANDS: { name: string; sub?: string; subEn?: string; className: string; d
   { name: 'La Dehesa Experiences', className: SANS_BOLD_UPPER },
   { name: 'Domo Suites', className: SANS_MEDIUM_UPPER },
   { name: 'Etti Paradise', className: ELEGANT },
-  { name: 'La Rossa', sub: 'TAÚS', className: SERIF_SEMI },
+  { name: 'Cal Rossa', sub: 'TAÚS', className: SERIF_SEMI },
 ];
 
 const BrandLogo: React.FC<{ brand: (typeof BRANDS)[number]; menudo?: boolean }> = ({ brand, menudo }) => {
