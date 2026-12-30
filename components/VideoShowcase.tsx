@@ -64,6 +64,7 @@ export const VideoShowcase: React.FC = () => {
         titulo={t('videosTitulo')}
         subtitulo={t('videosSubtitulo')}
         ancla={ANCLA_HORIZONTALES}
+        conSonido
       />
     </>
   );

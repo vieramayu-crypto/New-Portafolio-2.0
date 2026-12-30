@@ -28,7 +28,11 @@ interface HotelDetailProps {
  *  VideoNube, compartida con el fondo de Inicio: un solo sitio que arreglar.
  *  Sin parallax, igual que las fotos a sangre completa. */
 const GalleryEmbed: React.FC<{ src: string }> = ({ src }) => (
-  <VideoNube src={src} className="bg-[#1a1918]" />
+  /* `conSonido`: uno de los dos únicos sitios donde Mayurlin lo quiere.
+     "Si entro a la galería de Ritz-Carlton y se muestra el vídeo, sí me
+     gustaría que pudiera reproducirse". El otro es la galería grande de
+     horizontales de Inicio. */
+  <VideoNube src={src} className="bg-[#1a1918]" conSonido />
 );
 
 interface GalleryPhotoProps {
