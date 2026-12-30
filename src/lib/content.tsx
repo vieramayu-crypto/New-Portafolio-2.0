@@ -66,8 +66,6 @@ export interface SiteContent {
     /** Titular editorial, en dos partes: la segunda va en cursiva. */
     titleLead: string;
     titleEmphasis: string;
-    /** Frase funcional bajo el titular: qué producimos y para qué sirve. */
-    subline: string;
     /** Etiqueta a la izquierda de la banda glass inferior. */
     glassLabel: string;
     /** CTA comercial principal de la banda glass: abre el formulario. */
@@ -201,8 +199,6 @@ export const DEFAULT_CONTENT: SiteContent = {
     eyebrow: 'ESTUDIO · HOTELERÍA',
     titleLead: 'Fotografía y producción audiovisual para',
     titleEmphasis: 'hoteles de lujo.',
-    subline:
-      'Creamos fotografías, vídeos de marca y piezas verticales para mostrar los espacios, el servicio y la experiencia de tu hotel.',
     glassLabel: 'ESTUDIO DE PRODUCCIÓN VISUAL',
     ctaLabel: 'Iniciar un proyecto',
     secondaryLabel: 'Ver proyectos',
@@ -650,7 +646,6 @@ function mergeContent(fetched: unknown, base: SiteContent): SiteContent {
       titleEmphasis: isNonEmptyString(f.hero?.titleEmphasis)
         ? f.hero!.titleEmphasis
         : base.hero.titleEmphasis,
-      subline: isNonEmptyString(f.hero?.subline) ? f.hero!.subline : base.hero.subline,
       glassLabel: isNonEmptyString(f.hero?.glassLabel)
         ? f.hero!.glassLabel
         : base.hero.glassLabel,

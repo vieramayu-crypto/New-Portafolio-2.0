@@ -539,10 +539,6 @@ body {
   .mt-hero-titular.mt-hero-titular {
     font-size: clamp(44px, min(6.5vw, 10vh), 104px);
   }
-  .mt-hero-parrafo.mt-hero-parrafo {
-    margin-top: min(44px, 4.8vh);
-    font-size: clamp(18px, min(1.6vw, 2.9vh), 26px);
-  }
   .mt-hero-rotulo.mt-hero-rotulo {
     margin-bottom: min(40px, 4.4vh);
   }

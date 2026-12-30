@@ -102,35 +102,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ introDone, onOpenAvail
           />
         </picture>
 
-        {/* DOS CAPAS, Y NINGUNA TOCA LA FOTO: van encima, en su propio
-            div, así que el archivo de Mayurlin sigue intacto.
+        {/* UNA SOLA CAPA, Y NO TOCA LA FOTO: va encima, en su propio div,
+            así que el archivo de Mayurlin sigue intacto. Es la lateral
+            izquierda al 15% que ella aprobó, y sostiene el titular.
 
-            1. La lateral izquierda al 15% que ella aprobó.
-            2. Una elipse enorme anclada FUERA del encuadre, por debajo de la
-               esquina inferior izquierda (`at 16% 108%`), justo donde ella
-               marcó en negro que podía caer. Empieza en 46% y tarda el 90% del
-               radio en llegar a cero, así que no tiene borde: se lee como la
-               sombra que ya proyecta el muro, no como una capa.
+            AQUÍ HABÍA UNA SEGUNDA CAPA Y SE QUITÓ. Era una elipse enorme
+            anclada fuera del encuadre, bajo la esquina inferior izquierda
+            (`at 16% 108%` en móvil, `at 6% 112%` en escritorio), y existía
+            por una razón única: levantar el contraste del subtítulo sobre la
+            grava, que es la zona más clara de la foto. Medido entonces en los
+            glifos del párrafo de móvil, mediana: sin nada 1,88:1, al 34%
+            2,59:1, al 46% (la que estaba) 2,99:1, al 58% 3,50:1 y ya se veía.
+            Nunca llegó a los 4,5:1 de la norma sin notarse.
 
-            POR QUÉ ESTA Y NO OTRA. Anclar la elipse en una esquina y dejarla
-            desbordar es lo que la hace invisible: un óvalo oscuro centrado
-            sobre el párrafo se vería como una mancha en mitad de la grava.
-            La caída por la esquina es fotográficamente plausible.
-
-            MEDIDO en el párrafo de móvil, mediana sobre los glifos:
-              sin nada          1,88:1
-              al 34%            2,59:1
-              al 46% (ésta)     2,99:1
-              al 58%            3,50:1  -- ya se ve, descartada
-            En escritorio la misma capa da 3,56:1. El mínimo de la norma son
-            4,5:1 y no se alcanza sin que el degradado se note; está hablado
-            con ella y es su decisión. */}
+            Al quitar el subtítulo se quedó sin motivo, y Mayurlin la mandó
+            fuera con él: "elimina ese texto y por ende el degradado que está
+            ahí para que ese subtítulo se vea mejor". Lo que queda en esa zona
+            es el enlace de móvil, que lleva su propia sombra.
+            SI ALGÚN DÍA VUELVE UN TEXTO AHÍ ABAJO, vuelve también la elipse:
+            sin ella, sobre la grava, el blanco no se sostiene. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 md:hidden"
           style={{
             background:
-              'linear-gradient(90deg, rgba(0,0,0,.15), transparent 55%), radial-gradient(130% 66% at 16% 108%, rgba(0,0,0,.46), rgba(0,0,0,.28) 40%, rgba(0,0,0,.11) 68%, transparent 90%)',
+              'linear-gradient(90deg, rgba(0,0,0,.15), transparent 55%)',
           }}
         />
         <div
@@ -138,7 +134,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ introDone, onOpenAvail
           className="pointer-events-none absolute inset-0 hidden md:block"
           style={{
             background:
-              'linear-gradient(90deg, rgba(0,0,0,.15), transparent 55%), radial-gradient(95% 78% at 6% 112%, rgba(0,0,0,.46), rgba(0,0,0,.28) 42%, rgba(0,0,0,.11) 70%, transparent 92%)',
+              'linear-gradient(90deg, rgba(0,0,0,.15), transparent 55%)',
           }}
         />
 
@@ -212,39 +208,47 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ introDone, onOpenAvail
             </motion.h1>
           </div>
 
-          {/* GRUPO INFERIOR: qué producimos y la salida.
-              VUELVE AL BLANCO. Se probó en tinta oscura y resolvía el
-              contraste (1,89 -> 9,16:1), pero Mayurlin lo descartó por una
-              razón de diseño, no de medida: "prefiero que esté todo el texto
-              en un solo color", con el titular en blanco justo encima.
-              Lo que sostiene la lectura ahora es CUERPO, no sombra: más
-              tamaño y más peso, y una sola sombra suave y ancha -- no las
-              cinco de antes, que ella ya había mandado quitar. En escritorio
-              el párrafo crece mucho más porque ahí sobra sitio.
+          {/* GRUPO INFERIOR: ya sólo la salida.
+              EL SUBTÍTULO SE QUITÓ, y con él la elipse que existía para
+              sostenerlo (ver el bloque de capas, arriba). Decía "Creamos
+              fotografías, vídeos de marca y piezas verticales para mostrar
+              los espacios, el servicio y la experiencia de tu hotel", y
+              sobraba por dos motivos medidos: en esta misma pantalla
+              "fotografía" o "producción visual" aparecía TRES veces (titular,
+              párrafo y banda de cristal), y esas 20 palabras resumían "Qué
+              creamos", la sección que entra justo debajo con los mismos tres
+              servicios en fichas.
+              Se probó antes a cambiarlo por una frase corta de posicionamiento
+              ("Lo que se siente al estar ahí.") y a encogerla a 14 y 16,6 px.
+              Se veía bien, y aun así Mayurlin lo mandó fuera entero:
+              "intentamos meter más cosas cuando el camino probablemente sea
+              poner menos". Si algún día vuelve, vuelve con su elipse.
               La banda de cristal de escritorio SÍ se queda en tinta: es el
               único sitio donde ella dijo que se lee mejor así. */}
           <div>
-            <motion.p
-              {...rise(0.26)}
-              animate={animate}
-              className="mt-hero-parrafo m-0 max-w-[40ch] text-[16px] font-medium leading-[1.5] text-white [text-shadow:0_1px_22px_rgba(0,0,0,.26)] [text-wrap:balance] md:mt-11 md:max-w-[30ch] md:text-[clamp(20px,1.6vw,26px)] md:font-normal md:leading-[1.45]"
-            >
-              {hero.subline}
-            </motion.p>
-
             {/* El CTA vivía solo dentro de la banda de cristal, y esa banda
                 esconde su columna de acción por debajo de 768px: en móvil no
                 había ninguna forma de contactar desde la primera pantalla.
                 Aquí va el enlace para ese tamaño; en escritorio manda el de la
                 banda.
 
-                `py-3.5 -my-3.5` deja la zona táctil en 45 px -- el mínimo son
-                44 -- sin mover el subrayado ni el sitio del enlace: el relleno
-                se compensa con el margen negativo. Con `py-3` se quedaba en 41. */}
+                `py-3.5 -my-3.5` deja la zona táctil en 45 px (el mínimo son
+                44) sin mover el subrayado ni el sitio del enlace: el relleno
+                se compensa con el margen negativo. Con `py-3` se quedaba en 41.
+
+                LA SOMBRA ES DOBLE Y NO ES ADORNO. Al quitar la elipse de la
+                esquina, este enlace se quedó solo sobre la grava, que es lo
+                más claro de la foto: medido en sus glifos, la mediana cayó de
+                3,51:1 a 1,96:1 y en la captura casi no se leía. Una sombra
+                corta y cerrada (3 px) lo vuelve a despegar sin tocar la foto,
+                que es lo que Mayurlin pidió. La ancha de 18 px se queda para
+                el volumen. Se probó una tercera más dura (72% a 2 px) y hacía
+                halo alrededor de cada letra, el efecto que ella ya mandó
+                quitar una vez. */}
             <motion.div {...rise(0.34)} animate={animate} className="mt-7 md:hidden">
               <button
                 onClick={onOpenAvailability}
-                className="group relative inline-block -my-3.5 py-3.5 text-[12px] font-sans uppercase tracking-[0.2em] font-semibold text-white [text-shadow:0_1px_20px_rgba(0,0,0,.28)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/80"
+                className="group relative inline-block -my-3.5 py-3.5 text-[12px] font-sans uppercase tracking-[0.2em] font-semibold text-white [text-shadow:0_1px_3px_rgba(0,0,0,.55),0_1px_18px_rgba(0,0,0,.45)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white/80"
               >
                 {hero.ctaLabel}
                 {/* Se dibuja sola de izquierda a derecha, despacio, y se
