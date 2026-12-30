@@ -449,11 +449,10 @@ body {
   animation: marquee 24s linear infinite;
 }
 
-.animate-marquee-slow {
-  display: flex;
-  width: max-content;
-  animation: marquee 77.6s linear infinite;
-}
+/* La cinta de marcas ya no se mueve con una animacion de CSS. Cuando el
+   arrastre y la animacion eran dos mecanismos distintos se sumaban y dejaban
+   un hueco en blanco al final, asi que ahora el desplazamiento lo lleva
+   BrandsMarquee.tsx entero, en un solo sitio. Ver el comentario de ahi. */
 
 .font-serif {
   font-family: 'Cormorant Garamond', 'Playfair Display', Georgia, serif;

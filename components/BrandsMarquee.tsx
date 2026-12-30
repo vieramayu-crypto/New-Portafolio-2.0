@@ -1,12 +1,26 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useSiteContent } from '../src/lib/content';
 import { useIdioma, segun } from '../src/lib/idioma';
 
+/* TODAS PESAN LO MISMO. Mayurlin: "da la impresión de que Honeymoon Petra
+ *  Villas sea más importante que Terra Dominicata... debemos hacer que todos
+ *  tengan el mismo peso en cuanto a tonalidad y grosor, para que aunque se
+ *  diferencien en tipografía, la diferencia no sea tan drástica".
+ *
+ *  Tenía razón y era medible: los grosores iban de 400 a 700, así que una
+ *  marca en negrita se leía como cliente principal y una en cursiva fina como
+ *  relleno. Ahora NINGUNA pasa de 500, y eso vale para las que vengan.
+ *
+ *  LAS MAYÚSCULAS SANS VAN UN TAMAÑO POR DEBAJO, y no es un descuido: con el
+ *  mismo cuerpo ponen bastante más tinta que una serif en caja baja, porque
+ *  todas sus letras ocupan la altura completa. Bajarlas un escalón es lo que
+ *  iguala el peso ÓPTICO, que es lo que el ojo compara. El color ya era común
+ *  para todas, lo pone el contenedor. */
 const ELEGANT = 'font-serif italic tracking-wide text-2xl md:text-3xl';
-const SANS_BOLD_UPPER = 'font-sans font-bold uppercase tracking-wide text-xl md:text-2xl';
-const SANS_MEDIUM_UPPER = 'font-sans font-medium uppercase tracking-[0.1em] text-lg md:text-xl';
+const SANS_BOLD_UPPER = 'font-sans font-normal uppercase tracking-wide text-lg md:text-xl';
+const SANS_MEDIUM_UPPER = 'font-sans font-normal uppercase tracking-[0.1em] text-lg md:text-xl';
 const SERIF_WIDE = 'font-serif tracking-[0.15em] text-2xl md:text-3xl';
-const SERIF_SEMI = 'font-serif font-semibold tracking-wide text-2xl md:text-3xl';
+const SERIF_SEMI = 'font-serif tracking-wide text-2xl md:text-3xl';
 
 /** `subEn` SOLO DONDE EL SUBTITULO CAMBIA DE IDIOMA. Santorini, Menorca,
  *  Mallorca o Sóller se escriben igual en los dos; Lisboa no, y la propiedad
@@ -23,7 +37,7 @@ const BRANDS: { name: string; sub?: string; subEn?: string; className: string; d
   { destacada: true, name: 'The Ritz-Carlton', className: SERIF_WIDE },
   { destacada: true, name: 'InterContinental', sub: 'LISBOA', subEn: 'LISBON', className: SERIF_SEMI },
   { destacada: true, name: 'Holiday Inn Express', className: SANS_MEDIUM_UPPER },
-  { destacada: true, name: 'numa', className: 'font-sans font-bold lowercase text-2xl md:text-3xl' },
+  { destacada: true, name: 'numa', className: 'font-sans font-normal lowercase text-2xl md:text-3xl' },
   { destacada: true, name: 'Dolce', sub: 'BARCELONA RESORT', className: SERIF_WIDE },
   { destacada: true, name: 'Hotel Gold River', sub: 'PORTAVENTURA WORLD', className: SERIF_SEMI },
   { destacada: true, name: 'Vestige Collection', className: ELEGANT },
@@ -90,10 +104,23 @@ interface BrandsMarqueeProps {
   soloCinta?: boolean;
 }
 
+/* Píxeles por segundo. Antes la duración era fija (77,6 s por vuelta), así
+ *  que la cinta de 15 marcas corría más despacio que la de 20 sin que nadie
+ *  lo decidiera. En píxeles por segundo las dos van igual. */
+const VELOCIDAD = 40;
+
+/* Cuántas veces se repite la lista. Hacen falta DOS como mínimo: con el
+ *  desplazamiento siempre dentro de una copia, la segunda es la que rellena
+ *  lo que entra por la derecha. La tercera es margen por si una cinta corta
+ *  cabe entera en una pantalla ancha, que es cuando dos se quedan sin
+ *  material y aparece el hueco. */
+const COPIAS = 3;
+
 export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }) => {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const drag = useRef({ startX: 0, startScrollLeft: 0 });
-  const [isDragging, setIsDragging] = useState(false);
+  const ventana = useRef<HTMLDivElement>(null);
+  const pista = useRef<HTMLDivElement>(null);
+  const unaCopia = useRef<HTMLDivElement>(null);
+  const [arrastrando, setArrastrando] = useState(false);
   const { milestones } = useSiteContent();
   const brands =
     grupo === 'destacadas'
@@ -102,23 +129,85 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
         ? BRANDS.filter((b) => !b.destacada)
         : BRANDS;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = scrollRef.current;
-    if (!el) return;
-    setIsDragging(true);
-    drag.current = { startX: e.clientX, startScrollLeft: el.scrollLeft };
-    el.setPointerCapture(e.pointerId);
+  /* EL BUCLE NO TIENE PRINCIPIO NI FINAL, Y ESO OBLIGA A UN SOLO MECANISMO.
+   *
+   *  Antes había dos a la vez y se peleaban: la animación de CSS movía la
+   *  tira con `transform` mientras el arrastre movía el contenedor con
+   *  `scrollLeft`. Los dos desplazamientos se sumaban, así que al arrastrar
+   *  hasta el extremo el contenido ya estaba corrido otro tanto por el
+   *  `transform` y detrás no quedaba nada. Eso era el hueco en blanco que
+   *  Mayurlin veía al final, con la cinta parándose en seco.
+   *
+   *  Ahora manda una sola cosa: `x`, los píxeles que la tira lleva corridos.
+   *  El tiempo la empuja y el dedo la empuja, pero los dos escriben en la
+   *  misma variable, y al pintar se le aplica el módulo del ancho de UNA
+   *  copia. Como las copias son idénticas, volver de golpe al principio es
+   *  invisible: no hay extremo al que llegar, ni arrastrando. */
+  const x = useRef(0);
+  const anchoCopia = useRef(0);
+  const dedo = useRef({ activo: false, ultimo: 0 });
+
+  useEffect(() => {
+    const medir = () => {
+      anchoCopia.current = unaCopia.current?.getBoundingClientRect().width ?? 0;
+    };
+    medir();
+
+    /* La medida cambia cuando cargan las tipografías y al girar el móvil. Sin
+       esto, la primera medida (con la fuente de reserva) se queda fija y el
+       salto del bucle deja de ser invisible. */
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    if (ro && unaCopia.current) ro.observe(unaCopia.current);
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      (document as Document & { fonts: FontFaceSet }).fonts.ready.then(medir).catch(() => {});
+    }
+
+    const quieto =
+      typeof window !== 'undefined' &&
+      !!window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let marco = 0;
+    let anterior = 0;
+    const paso = (ahora: number) => {
+      if (!anterior) anterior = ahora;
+      /* Un tope al salto: al volver de otra pestaña el navegador entrega un
+         delta enorme y la cinta pegaría un brinco de varias pantallas. */
+      const dt = Math.min(100, ahora - anterior) / 1000;
+      anterior = ahora;
+      const w = anchoCopia.current;
+      if (w > 0) {
+        if (!dedo.current.activo && !quieto) x.current += VELOCIDAD * dt;
+        x.current = ((x.current % w) + w) % w;
+        if (pista.current) pista.current.style.transform = `translate3d(${-x.current}px,0,0)`;
+      }
+      marco = requestAnimationFrame(paso);
+    };
+    marco = requestAnimationFrame(paso);
+    return () => {
+      cancelAnimationFrame(marco);
+      ro?.disconnect();
+    };
+  }, [brands.length]);
+
+  const alPulsar = (e: React.PointerEvent<HTMLDivElement>) => {
+    dedo.current = { activo: true, ultimo: e.clientX };
+    setArrastrando(true);
+    ventana.current?.setPointerCapture(e.pointerId);
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    const el = scrollRef.current;
-    if (!el || !isDragging) return;
-    el.scrollLeft = drag.current.startScrollLeft - (e.clientX - drag.current.startX);
+  const alMover = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!dedo.current.activo) return;
+    x.current -= e.clientX - dedo.current.ultimo;
+    dedo.current.ultimo = e.clientX;
+    /* El módulo lo pone el bucle de pintado, así que arrastrar tampoco tiene
+       tope: se puede seguir tirando en cualquiera de los dos sentidos. */
   };
 
-  const stopDragging = (e: React.PointerEvent<HTMLDivElement>) => {
-    setIsDragging(false);
-    scrollRef.current?.releasePointerCapture(e.pointerId);
+  const alSoltar = (e: React.PointerEvent<HTMLDivElement>) => {
+    dedo.current.activo = false;
+    setArrastrando(false);
+    ventana.current?.releasePointerCapture(e.pointerId);
   };
 
   return (
@@ -163,21 +252,29 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
       )}
 
       <div
-        ref={scrollRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={stopDragging}
-        onPointerLeave={stopDragging}
-        className={`no-scrollbar select-none overflow-x-auto ${isDragging ? 'cursor-grabbing' : 'cursor-grab'} ${
+        ref={ventana}
+        onPointerDown={alPulsar}
+        onPointerMove={alMover}
+        onPointerUp={alSoltar}
+        onPointerCancel={alSoltar}
+        onPointerLeave={alSoltar}
+        className={`no-scrollbar select-none overflow-hidden ${arrastrando ? 'cursor-grabbing' : 'cursor-grab'} ${
           soloCinta ? '[&_span]:!text-[13px] md:[&_span]:!text-[15px]' : ''
         }`}
-        style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}
+        /* `pan-y`, no `none`: el dedo que sube o baja tiene que poder seguir
+           desplazando la página aunque empiece encima de la cinta. */
+        style={{ touchAction: 'pan-y' }}
       >
-        <div className="animate-marquee-slow whitespace-nowrap">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="flex items-center">
+        <div ref={pista} className="flex w-max whitespace-nowrap will-change-transform">
+          {Array.from({ length: COPIAS }, (_, copia) => (
+            <div
+              key={copia}
+              ref={copia === 0 ? unaCopia : undefined}
+              aria-hidden={copia > 0}
+              className="flex items-center"
+            >
               {brands.map((brand) => (
-                <BrandLogo key={`${copy}-${brand.name}`} brand={brand} menudo={soloCinta} />
+                <BrandLogo key={`${copia}-${brand.name}`} brand={brand} menudo={soloCinta} />
               ))}
             </div>
           ))}
