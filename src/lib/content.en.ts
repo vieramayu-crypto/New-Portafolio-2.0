@@ -27,7 +27,6 @@ export const DEFAULT_CONTENT_EN: SiteContent = {
     eyebrow: 'STUDIO · HOSPITALITY',
     titleLead: 'Photography and film production for',
     titleEmphasis: 'luxury hotels.',
-    subline: 'We create photography, brand films and vertical pieces that show your hotel\'s spaces, its service and the experience of staying there.',
     glassLabel: 'VISUAL PRODUCTION STUDIO',
     ctaLabel: 'Start a project',
     secondaryLabel: 'See the work',
