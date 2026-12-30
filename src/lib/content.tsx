@@ -312,13 +312,13 @@ export const DEFAULT_CONTENT: SiteContent = {
   about: {
     flipWords: ['dirección', 'producción'],
     introStatement:
-      'Mayu Travel es un estudio de producción visual especializado en hotelería de lujo. Trabajamos en pareja y construimos cada proyecto desde la propiedad misma: su arquitectura, su ritmo, su servicio y la forma en que quiere ser recordada.',
+      'Somos dos, Mayurlin y Yerfran, y trabajamos juntos en todo. Nos dedicamos a hoteles por ese momento en que alguien cruza la puerta y nota algo antes de que nadie le haya explicado nada. Eso es lo que intentamos meter dentro de una foto.',
     legacyQuote:
       'Decidimos qué se rueda y qué no. Un hotel no se cuenta enseñándolo todo, sino eligiendo lo que hace que alguien quiera estar ahí.',
     overview: {
-      heading: 'Tu partner creativo para hoteles.',
+      heading: 'Dos personas, un hotel cada vez.',
       paragraph:
-        'Somos Mayurlin Viera y Yerfran. Trabajamos con tu equipo para definir qué mostrar de tu hotel y cómo contarlo en fotografía y vídeo. Planificamos y realizamos la producción con un estilo visual coherente con tu marca.',
+        'Antes de sacar la cámara hablamos con tu equipo, porque nadie conoce un sitio como quien lo abre cada mañana. De ahí sale qué se cuenta y en qué orden. A partir de ese punto ya es trabajo nuestro.',
       boxes: [
         { label: 'Especialización', value: 'Hotelería de lujo' },
         { label: 'Criterio', value: 'Cada hotel, una propuesta propia' },
@@ -331,21 +331,21 @@ export const DEFAULT_CONTENT: SiteContent = {
       name: 'Mayurlin Viera',
       role: 'Fotografía y dirección creativa',
       bio:
-        'Define el concepto visual a partir de la identidad del hotel y dirige la fotografía. Participa en cámara cuando las escenas acordadas lo requieren.',
+        'Decide cómo se va a ver el hotel y dirige la fotografía. También sale en cámara cuando la escena lo pide, que resulta ser más a menudo de lo que esperaba.',
     },
     yerfran: {
       name: 'Yerfran',
       role: 'Producción audiovisual',
       bio:
-        'Planifica y realiza la producción de vídeo, desde las decisiones técnicas del rodaje hasta el montaje y las versiones finales para los canales acordados.',
+        'Lleva el vídeo entero, del rodaje al montaje y a las versiones que haga falta para cada canal. Es el que dice que no cuando una idea bonita no se sostiene.',
     },
     together: {
-      heading: 'Trabajas directamente con nosotros.',
+      heading: 'No vas a notar que estamos.',
       description:
-        'Coordinamos con tu equipo las sesiones, los espacios y los horarios para reducir las molestias a huéspedes y personal.',
+        'Rodamos a las horas que no estorban y donde tú nos digas. Un huésped que paga por estar tranquilo no tiene por qué cruzarse con un trípode.',
     },
     closingStatement:
-      'Los dos dirigimos la producción; la participación en cámara y los apoyos necesarios se acuerdan para cada proyecto.',
+      'Los hoteles con los que mejor nos entendemos son los que cuidan el sitio donde están. Cuando alguien piensa dónde pone cada cosa, la cámara lo nota.',
   },
   contact: {
     headingLines: ['Hablemos', 'de tu', 'hotel.'],
