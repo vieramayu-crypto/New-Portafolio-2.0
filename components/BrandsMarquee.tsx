@@ -116,6 +116,29 @@ const SEGUNDOS_POR_COPIA = 77.6;
  *  una pantalla ancha. */
 const COPIAS = 3;
 
+/* LA INERCIA DEL GESTO. Mayurlin: "si yo hago un scroll profundo, la pantalla
+ *  se desliza más de la cuenta... en este caso, tan pronto termino de pasar el
+ *  dedo, se queda en el mismo punto. Y la idea es que se siga desplazando".
+ *
+ *  Al soltar, la cinta se queda con la velocidad que llevaba el dedo y la va
+ *  perdiendo poco a poco, hasta volver sola a su paso de siempre. Un gesto
+ *  corto mueve poco y uno con fuerza la lanza, igual que el scroll de la
+ *  pantalla. */
+
+/* Segundos en los que el envión se reduce a algo más de un tercio. Con 0,4 un
+ *  lanzamiento fuerte recorre del orden de media pantalla y pico antes de
+ *  asentarse, que es lo que se siente natural sin parecer que patina. */
+const FRENADO = 0.4;
+
+/* Tope a la velocidad de salida, en píxeles por segundo. Un golpe de dedo muy
+ *  seco puede medir miles, y sin tope la cinta saldría disparada. */
+const ENVION_MAXIMO = 3500;
+
+/* Cuánto gesto se mira para calcular la velocidad. Solo el tramo final: si se
+ *  promedia el gesto entero, alguien que arrastra despacio y acelera al final
+ *  obtiene un envión flojo que no corresponde a lo que ha hecho. */
+const COLA_DEL_GESTO = 120;
+
 export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }) => {
   const ventana = useRef<HTMLDivElement>(null);
   const pista = useRef<HTMLDivElement>(null);
@@ -147,7 +170,8 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
   const x = useRef(0);
   const anchoCopia = useRef(0);
   const dedo = useRef({ activo: false, ultimo: 0, id: -1 });
-  const sueltoEn = useRef(0);
+  const impulso = useRef(0);
+  const rastro = useRef<{ t: number; x: number }[]>([]);
 
   useEffect(() => {
     const medir = () => {
@@ -178,11 +202,19 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
       anterior = ahora;
       const w = anchoCopia.current;
       if (w > 0) {
-        /* Mientras el dedo manda, la cinta no se mueve sola. Al soltar retoma
-           en seguida: la espera es corta porque aquí no hay inercia del
-           navegador a la que sumarse. */
-        const libre = !dedo.current.activo && ahora - sueltoEn.current > 250;
-        if (libre && !quieto) x.current += (w / SEGUNDOS_POR_COPIA) * dt;
+        /* Mientras el dedo manda, la cinta no se mueve sola: la posición la
+           escribe el gesto. Al soltar toma el relevo el envión, que se apaga
+           solo, y debajo sigue estando siempre el paso de siempre. Se suman,
+           así que la vuelta a la velocidad normal no tiene costura: el envión
+           llega a cero y lo que queda ya es el movimiento de fondo. */
+        if (!dedo.current.activo) {
+          if (impulso.current !== 0) {
+            impulso.current *= Math.exp(-dt / FRENADO);
+            if (Math.abs(impulso.current) < 5) impulso.current = 0;
+          }
+          const normal = quieto ? 0 : w / SEGUNDOS_POR_COPIA;
+          x.current += (normal + impulso.current) * dt;
+        }
         x.current = ((x.current % w) + w) % w;
         if (pista.current) pista.current.style.transform = `translate3d(${-x.current}px,0,0)`;
       }
@@ -217,15 +249,48 @@ export const BrandsMarquee: React.FC<BrandsMarqueeProps> = ({ grupo, soloCinta }
       if (!dedo.current.activo || e.pointerId !== dedo.current.id) return;
       x.current -= e.clientX - dedo.current.ultimo;
       dedo.current.ultimo = e.clientX;
+      const ahora = performance.now();
+      rastro.current.push({ t: ahora, x: e.clientX });
+      /* Solo hace falta el tramo final del gesto, así que lo de más atrás se
+         tira y la lista no crece. */
+      while (rastro.current.length > 2 && ahora - rastro.current[0].t > COLA_DEL_GESTO) {
+        rastro.current.shift();
+      }
     };
+
     const soltar = (e: PointerEvent) => {
       if (!dedo.current.activo || e.pointerId !== dedo.current.id) return;
       dedo.current.activo = false;
-      sueltoEn.current = performance.now();
       setArrastrando(false);
+
+      /* EL RECORTE SE HACE AQUÍ, AL SOLTAR, y no solo mientras se mueve el
+         dedo. Un dedo que se para antes de levantarse deja de generar
+         movimientos, así que el rastro se queda congelado con la velocidad
+         que llevaba antes de parar: sin este filtro, pararla y levantar el
+         dedo la lanzaba igual, que es justo lo contrario de lo que esa
+         persona está pidiendo con la mano. */
+      const ahora = performance.now();
+      const r = rastro.current.filter((m) => ahora - m.t <= COLA_DEL_GESTO);
+      const primero = r[0];
+      const ultimo = r[r.length - 1];
+      if (r.length >= 2 && ahora > primero.t) {
+        /* El tiempo se mide hasta el instante de soltar, no hasta el último
+           movimiento, para que una pausa breve ya reste velocidad en vez de
+           no contar. */
+        const v = (-(ultimo.x - primero.x) / (ahora - primero.t)) * 1000;
+        impulso.current = Math.max(-ENVION_MAXIMO, Math.min(ENVION_MAXIMO, v));
+      } else {
+        impulso.current = 0;
+      }
+      rastro.current = [];
     };
+
     const pulsar = (e: PointerEvent) => {
       dedo.current = { activo: true, ultimo: e.clientX, id: e.pointerId };
+      /* Agarrarla corta el envión en seco, como hace el dedo sobre una
+         pantalla que todavía se está deslizando. */
+      impulso.current = 0;
+      rastro.current = [{ t: performance.now(), x: e.clientX }];
       setArrastrando(true);
     };
 
